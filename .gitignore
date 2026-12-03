@@ -1,0 +1,23 @@
+# macOS
+.DS_Store
+
+# IDEs (CLion, IntelliJ, VS Code)
+.idea/
+.vscode/
+*.iml
+
+# C++ Build Artifacts
+backend-cpp/build/
+backend-cpp/cmake-build-*/
+*.o
+*.obj
+*.exe
+*.out
+*.dylib
+*.dll
+
+# Java Build Artifacts
+frontend-java/target/
+frontend-java/build/
+*.class
+*.jar
