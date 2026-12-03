@@ -1,0 +1,313 @@
+@startuml IronholdSiege_UML
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+title Ironhold Siege — OOP Class Diagram (C++ Backend & Java Frontend)
+
+' =========================================================
+' C++ BACKEND PACKAGE
+' =========================================================
+package "Backend (C++)" #F4F8FB {
+
+  enum EntityType <<enum class>> {
+    FORTRESS
+    MINE
+    FOOTMAN
+    ARCHER
+    WATCHTOWER
+    CANNON
+    KNIGHT
+    GRUNT
+    WOLF_RIDER
+    ORC_ARCHER
+    WARLORD
+    CHIEFTAIN
+  }
+
+  enum GameStatus <<enum class>> {
+    WAITING
+    RUNNING
+    VICTORY
+    DEFEAT
+  }
+
+  class Vector2D {
+    + row : double
+    + col : double
+    + Vector2D(r : double, c : double)
+    + operator+(other : Vector2D) : Vector2D
+    + operator-(other : Vector2D) : Vector2D
+    + operator==(other : Vector2D) : bool
+    + distanceTo(other : Vector2D) : double
+  }
+
+  class "Grid<T>" as Grid <<template>> {
+    - rows : int
+    - cols : int
+    - cells : vector<vector<T>>
+    + Grid(rows : int, cols : int)
+    + at(r : int, c : int) : T&
+    + isValid(r : int, c : int) : bool
+  }
+
+  class Game {
+    - map : Grid<int>
+    - entities : vector<unique_ptr<Entity>>
+    - fortress : Fortress*
+    - gold : int
+    - currentWave : int
+    - status : GameStatus
+    - mutex : std::mutex
+    + Game()
+    + ~Game()
+    + update(dt : double) : void
+    + buildEntity(type : EntityType, r : int, c : int) : bool
+    + upgradeAt(r : int, c : int) : bool
+    + repairFortress() : bool
+    + startNextWave() : void
+    + getSnapshot() : string
+  }
+
+  class TcpServer {
+    - port : int
+    - running : atomic<bool>
+    - serverThread : std::thread
+    - game : Game&
+    + TcpServer(port : int, game : Game&)
+    + ~TcpServer()
+    + start() : void
+    + stop() : void
+    - clientLoop() : void
+  }
+
+  class FileManager {
+    + loadWaves(path : string) : vector<WaveConfig>
+    + saveHighScore(path : string, score : int) : void
+  }
+
+  abstract class Entity <<abstract>> {
+    # id : int
+    # type : EntityType
+    # position : Vector2D
+    # hp : int
+    # maxHp : int
+    # size : int
+    + Entity(id : int, type : EntityType, pos : Vector2D, hp : int, size : int)
+    + {abstract} ~Entity()
+    + {abstract} update(dt : double, world : Game&) : void
+    + {abstract} serialize() : string
+    + takeDamage(amount : int) : void
+    + isAlive() : bool
+  }
+
+  class Fortress {
+    - level : int
+    + Fortress(id : int, pos : Vector2D)
+    + update(dt : double, world : Game&) : void
+    + serialize() : string
+    + upgrade() : bool
+    + repair() : bool
+    + getArmorBonus() : double
+  }
+
+  class GoldMine {
+    - incomeTimer : double
+    + GoldMine(id : int, pos : Vector2D)
+    + update(dt : double, world : Game&) : void
+    + serialize() : string
+  }
+
+  abstract class Unit <<abstract>> {
+    # damage : int
+    # range : double
+    # attackCooldown : double
+    # cooldownTimer : double
+    + Unit(...)
+    + {abstract} attack(target : Entity&) : void
+  }
+
+  abstract class Defender <<abstract>> {
+    # cost : int
+    # level : int
+    + Defender(...)
+    + upgrade() : bool
+    + update(dt : double, world : Game&) : void
+  }
+
+  class MilitiaFootman {
+    + attack(target : Entity&) : void
+  }
+  class Archer {
+    + attack(target : Entity&) : void
+  }
+  class Watchtower {
+    + attack(target : Entity&) : void
+  }
+  class BombardCannon {
+    - splashRadius : double
+    + attack(target : Entity&) : void
+  }
+  class RoyalKnight {
+    + takeDamage(amount : int) : void
+    + attack(target : Entity&) : void
+  }
+
+  abstract class Enemy <<abstract>> {
+    # speed : double
+    # bounty : int
+    + Enemy(...)
+    + update(dt : double, world : Game&) : void
+    # selectTarget(world : Game&) : Entity*
+  }
+
+  class OrcGrunt {
+    + attack(target : Entity&) : void
+  }
+  class OrcWolfRider {
+    # selectTarget(world : Game&) : Entity*
+    + attack(target : Entity&) : void
+  }
+  class OrcArcher {
+    + attack(target : Entity&) : void
+  }
+  class OrcWarlord {
+    + attack(target : Entity&) : void
+  }
+  class OrcChieftain {
+    - auraRadius : double
+    + update(dt : double, world : Game&) : void
+    + attack(target : Entity&) : void
+  }
+
+  ' C++ Relationships
+  Game *-- "1" Grid
+  Game *-- "*" Entity
+  Game --> "1" GameStatus
+  Game ..> FileManager : uses
+  TcpServer --> "1" Game : controls
+  Entity --> "1" Vector2D
+  Entity --> "1" EntityType
+
+  Entity <|-- Fortress
+  Entity <|-- GoldMine
+  Entity <|-- Unit
+
+  Unit <|-- Defender
+  Unit <|-- Enemy
+
+  Defender <|-- MilitiaFootman
+  Defender <|-- Archer
+  Defender <|-- Watchtower
+  Defender <|-- BombardCannon
+  Defender <|-- RoyalKnight
+
+  Enemy <|-- OrcGrunt
+  Enemy <|-- OrcWolfRider
+  Enemy <|-- OrcArcher
+  Enemy <|-- OrcWarlord
+  Enemy <|-- OrcChieftain
+}
+
+' =========================================================
+' JAVA FRONTEND PACKAGE
+' =========================================================
+package "Frontend (Java)" #FBF7F4 {
+
+  enum BuildSelection <<enum>> {
+    NONE
+    MINE
+    FOOTMAN
+    ARCHER
+    WATCHTOWER
+    CANNON
+    KNIGHT
+  }
+
+  class "PacketQueue<T>" as PacketQueue <<generic>> {
+    - queue : BlockingQueue<T>
+    + push(item : T) : void
+    + poll() : T
+    + isEmpty() : boolean
+  }
+
+  class GameApp {
+    - socketClient : SocketClient
+    - entities : Map<Integer, EntityView>
+    - selectedBuild : BuildSelection
+    + start(stage : Stage) : void
+    + stop() : void
+    - renderLoop() : void
+  }
+
+  class SocketClient <<AutoCloseable, Runnable>> {
+    - host : String
+    - port : int
+    - socket : Socket
+    - out : PrintWriter
+    - in : BufferedReader
+    - incomingQueue : PacketQueue<String>
+    - running : volatile boolean
+    + SocketClient(host : String, port : int)
+    + run() : void
+    + sendCommand(cmd : String) : void
+    + close() : void
+  }
+
+  class ConfigManager {
+    + loadConfig(path : String) : Properties
+    + saveConfig(path : String, props : Properties) : void
+  }
+
+  interface Renderable <<interface>> {
+    + render(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  abstract class EntityView <<abstract>> {
+    # id : int
+    # row : double
+    # col : double
+    # hp : int
+    # maxHp : int
+    # level : int
+    + EntityView(id : int, r : double, c : double, hp : int, maxHp : int)
+    + updateState(r : double, c : double, hp : int, lvl : int) : void
+    # drawHealthBar(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  class FortressView {
+    + render(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  class MineView {
+    + render(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  class DefenderView {
+    - unitType : String
+    + render(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  class EnemyView {
+    - unitType : String
+    + render(gc : GraphicsContext, tileSize : double) : void
+  }
+
+  ' Java Relationships
+  GameApp *-- "1" SocketClient
+  GameApp *-- "*" EntityView
+  GameApp --> "1" BuildSelection
+  GameApp ..> ConfigManager : uses
+  SocketClient *-- "1" PacketQueue
+
+  Renderable <|.. EntityView
+  EntityView <|-- FortressView
+  EntityView <|-- MineView
+  EntityView <|-- DefenderView
+  EntityView <|-- EnemyView
+}
+
+' Cross-language TCP Socket Bridge
+SocketClient <..> TcpServer : TCP Socket (127.0.0.1:5000)\nPlain-Text Protocol
+
+@enduml
