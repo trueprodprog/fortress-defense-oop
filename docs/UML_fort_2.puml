@@ -1,7 +1,11 @@
 @startuml IronholdSiege_UML
+top to bottom direction
 skinparam classAttributeIconSize 0
 skinparam packageStyle rectangle
-skinparam linetype ortho
+skinparam linetype polyline
+skinparam nodesep 25
+skinparam ranksep 35
+scale max 2000 width
 
 title Ironhold Siege — OOP Class Diagram (C++ Backend & Java Frontend)
 
@@ -209,6 +213,9 @@ package "Backend (C++)" #F4F8FB {
   Enemy <|-- OrcChieftain
 }
 
+' Force Java package below C++ package
+"Backend (C++)" -[hidden]down-> "Frontend (Java)"
+
 ' =========================================================
 ' JAVA FRONTEND PACKAGE
 ' =========================================================
@@ -308,6 +315,6 @@ package "Frontend (Java)" #FBF7F4 {
 }
 
 ' Cross-language TCP Socket Bridge
-SocketClient <..> TcpServer : TCP Socket (127.0.0.1:5000)\nPlain-Text Protocol
+SocketClient <..> TcpServer : TCP Socket (127.0.0.1:5000)
 
 @enduml
