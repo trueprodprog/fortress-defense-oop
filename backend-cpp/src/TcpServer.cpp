@@ -70,6 +70,10 @@ void TcpServer::handleCommand(const std::string& rawCmd) {
             else if (typeStr == "ARCHER")  game.buildEntity(EntityType::ARCHER, r, c);
             else if (typeStr == "CANNON")  game.buildEntity(EntityType::CANNON, r, c);
         }
+    } else if (action == "SPEED") {
+        double mult;
+        if (iss >> mult) game.setSpeed(mult);
+
     } else if (action == "QUIT") {
         std::cout << "[TcpServer] QUIT received from client.\n";
         running.store(false);

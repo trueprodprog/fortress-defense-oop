@@ -33,11 +33,13 @@ private:
 
     std::vector<ProjectileVisual> projectiles;
     std::string lastEventMessage;
+    double speedMultiplier;
     mutable std::mutex gameMutex;
 
     bool canPlace(int r, int c, int size) const;
     void markGrid(int r, int c, int size, int id);
     void spawnEnemy(EntityType type, double row, double col);
+
 
 public:
     Game();
@@ -48,6 +50,8 @@ public:
     bool upgradeAt(int r, int c);
     bool repairFortress();
     void startNextWave();
+    void setSpeed(double mult);
+    double getSpeed() const { return speedMultiplier; }
 
     // Console-only admin commands
     void addGold(int amount);
@@ -63,4 +67,6 @@ public:
 
     std::string getSnapshot() const;
     GameStatus getStatus() const { return status; }
+
+
 };

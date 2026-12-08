@@ -27,24 +27,64 @@ public class MainFrame extends JFrame {
             }
         });
 
-        // Top HUD
-        JPanel topPanel = new JPanel(new BorderLayout());
+        // Top HUD (Row 1: Stats + Start Wave + Speed | Row 2: Event Feed)
+        JPanel topPanel = new JPanel(new GridLayout(2, 1, 0, 4));
         topPanel.setBackground(new Color(28, 32, 38));
-        topPanel.setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+        topPanel.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
 
+        // Row 1: Stats
         statusLabel.setForeground(Color.WHITE);
         statusLabel.setFont(new Font("Monospaced", Font.BOLD, 14));
-        eventLabel.setForeground(new Color(255, 215, 100));
-        eventLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        topPanel.add(statusLabel);
 
-        topPanel.add(statusLabel, BorderLayout.WEST);
-        topPanel.add(eventLabel, BorderLayout.EAST);
+        // Row 2: Start Wave + Speed on Left, Event Feed on Right
+        JPanel topRow2 = new JPanel(new BorderLayout(12, 0));
+        topRow2.setOpaque(false);
+
+        JPanel actionControls = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
+        actionControls.setOpaque(false);
+
+        JButton startWaveBtn = new JButton("Start Next Wave");
+        startWaveBtn.setBackground(new Color(34, 139, 64));
+        startWaveBtn.setForeground(Color.WHITE);
+        startWaveBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        startWaveBtn.setOpaque(true);
+        startWaveBtn.setBorderPainted(false);
+        startWaveBtn.setFocusPainted(false);
+        startWaveBtn.setMargin(new Insets(4, 12, 4, 12));
+        startWaveBtn.addActionListener(e -> client.sendCommand("START_WAVE"));
+        actionControls.add(startWaveBtn);
+
+        JLabel speedLbl = new JLabel("Speed:");
+        speedLbl.setForeground(Color.LIGHT_GRAY);
+        speedLbl.setBorder(BorderFactory.createEmptyBorder(0, 8, 0, 2));
+        actionControls.add(speedLbl);
+
+        ButtonGroup speedGroup = new ButtonGroup();
+        double[] speeds = {0.2, 1.0, 2.0, 5.0, 10.0};
+        for (double s : speeds) {
+            String label = (s == (int) s) ? ((int) s + "x") : (s + "x");
+            JToggleButton speedBtn = new JToggleButton(label, s == 1.0);
+            speedBtn.setMargin(new Insets(2, 6, 2, 6));
+            speedBtn.addActionListener(e -> client.sendCommand("SPEED " + s));
+            speedGroup.add(speedBtn);
+            actionControls.add(speedBtn);
+        }
+
+        topRow2.add(actionControls, BorderLayout.WEST);
+
+        eventLabel.setForeground(new Color(255, 215, 100));
+        eventLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        eventLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+        topRow2.add(eventLabel, BorderLayout.CENTER);
+
+        topPanel.add(topRow2);
 
         // Center Grid
         GamePanel gamePanel = new GamePanel(config.getTileSize(), sharedState, this::handleGridClick);
 
-        // Bottom Controls
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 8));
+        // Bottom Controls (Build, Upgrade, Repair, Quit)
+        JPanel controls = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 8));
         controls.setBackground(new Color(38, 43, 50));
 
         ButtonGroup modeGroup = new ButtonGroup();
@@ -57,13 +97,6 @@ public class MainFrame extends JFrame {
         JButton repairBtn = new JButton("Repair Fortress (80g)");
         repairBtn.addActionListener(e -> client.sendCommand("REPAIR_FORTRESS"));
         controls.add(repairBtn);
-
-        JButton startWaveBtn = new JButton("Start Next Wave");
-        startWaveBtn.setBackground(new Color(46, 145, 75));
-        startWaveBtn.setForeground(Color.WHITE);
-        startWaveBtn.setOpaque(true);
-        startWaveBtn.addActionListener(e -> client.sendCommand("START_WAVE"));
-        controls.add(startWaveBtn);
 
         JButton quitBtn = new JButton("Quit");
         quitBtn.addActionListener(e -> {

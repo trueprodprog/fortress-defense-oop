@@ -13,6 +13,7 @@ Game::Game()
       maxWaves(20),
       status(GameStatus::WAITING),
       spawnTimer(0.0),
+      speedMultiplier(1.0),
       lastEventMessage("Build defenses and press Start Wave!") {
 
     waveConfigs = FileManager::loadWaves("data/waves.txt");
@@ -158,6 +159,16 @@ void Game::startNextWave() {
     lastEventMessage = "Wave " + std::to_string(currentWave) + " started!";
 }
 
+void Game::setSpeed(double mult) {
+    std::lock_guard<std::mutex> lock(gameMutex);
+    if (mult >= 0.1 && mult <= 10.0) {
+        speedMultiplier = mult;
+        std::ostringstream oss;
+        oss << "Game speed set to " << mult << "x";
+        lastEventMessage = oss.str();
+    }
+}
+
 void Game::spawnEnemy(EntityType type, double row, double col) {
     int id = nextEntityId++;
     Vector2D pos(row, col);
@@ -174,12 +185,14 @@ void Game::spawnEnemy(EntityType type, double row, double col) {
     }
 }
 
+
+
 void Game::update(double dt) {
     std::lock_guard<std::mutex> lock(gameMutex);
     projectiles.clear();
 
     if (status != GameStatus::RUNNING) return;
-
+    dt *= speedMultiplier;
     // 1. Handle wave spawning
     if (!activeWaveQueue.empty()) {
         spawnTimer -= dt;
