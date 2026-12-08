@@ -70,6 +70,8 @@ package "Backend (C++)" #F4F8FB {
     + upgradeAt(r : int, c : int) : bool
     + repairFortress() : bool
     + startNextWave() : void
+    + setSpeed(mult : double) : void
+    + getSpeed() : double
     + getSnapshot() : string
   }
 
@@ -315,6 +317,6 @@ package "Frontend (Java)" #FBF7F4 {
 }
 
 ' Cross-language TCP Socket Bridge
-SocketClient <..> TcpServer : TCP Socket (127.0.0.1:5000)
+SocketClient <..> TcpServer : TCP Socket (127.0.0.1:5050)
 
 @enduml

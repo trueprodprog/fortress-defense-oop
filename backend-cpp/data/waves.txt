@@ -1,0 +1,11 @@
+# Format: <wave_number> <enemy_type> <count> <spawn_interval_seconds>
+1 GRUNT 5 1.8
+2 GRUNT 6 1.5
+2 WOLF_RIDER 2 2.5
+3 GRUNT 6 1.4
+3 ORC_ARCHER 3 2.0
+4 WOLF_RIDER 5 1.5
+4 ORC_ARCHER 4 1.8
+5 GRUNT 10 1.0
+5 WOLF_RIDER 4 1.5
+5 ORC_ARCHER 4 1.5
